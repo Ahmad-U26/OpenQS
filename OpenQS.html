@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>OpenQS • Quantity takeoff</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font:15px/1.5 system-ui;color:#182e38;background:#f3f5f4}main,header{max-width:1090px;margin:auto;padding:0 24px}
+header,.row,nav{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}header{height:78px;border-bottom:1px solid #cdd8d6}
+strong{font-size:23px;letter-spacing:-1px}strong span{color:#007864}small,p,summary{color:#506671}h1{font-size:clamp(28px,4vw,38px);letter-spacing:-1.4px;margin:30px 0 3px}p{margin:0 0 20px}
+nav{justify-content:flex-start;margin:22px 0 16px}button{background:white;color:#21424a;border:1px solid #c2cfcc;border-radius:8px;padding:11px 17px;font:600 14px system-ui;cursor:pointer}
+button:hover{border-color:#008574}button[aria-pressed=true],#save{background:#006c5e;color:white;border-color:#006c5e}
+.layout{display:grid;grid-template-columns:1.25fr 1fr;gap:18px;align-items:start}article,aside{border-radius:16px;padding:25px;background:white;border:1px solid #d8e1de}
+aside{background:#122f3b;color:white;border:none}h2{font-size:18px;margin:0}#fields{display:grid;grid-template-columns:1fr 1fr;gap:14px}label{font-size:13px;font-weight:550}
+input{width:100%;padding:10px;border:1px solid #bacdc8;border-radius:6px;font:16px system-ui;color:#123744;margin-top:5px}
+input:focus{outline:2px solid #008475}h3{grid-column:1/-1;font-size:12px;text-transform:uppercase;letter-spacing:1.3px;color:#007464;margin:8px 0 0}
+#result .row{padding:10px 0;border-bottom:1px solid #ffffff26;color:#d6eaea;font-size:14px}b{font-variant-numeric:tabular-nums;color:white}
+#hero{font-size:34px;letter-spacing:-1px;color:#83f0cb;font-weight:650;overflow-wrap:anywhere}aside small{color:#bbd3db}
+#save{width:100%;margin-top:20px;background:#87f0cf;color:#113b3b}button:disabled{opacity:.5;cursor:default}
+details{padding:17px 0;font-size:14px}summary{cursor:pointer;font-weight:600}footer{padding:18px 0 40px;font-size:13px;color:#506671}a{color:#006c5e}#note{margin:10px 0 0}#reset{padding:6px 10px;font-size:12px}#method{margin-top:10px}
+@media(max-width:740px){.layout{display:block}aside{margin-top:14px}main,header{padding:0 14px}article,aside{padding:17px}nav{gap:5px}nav button{padding:10px 12px}#fields{gap:10px}label{display:flex;flex-direction:column;justify-content:space-between}}
+</style>
+<header><strong>Open<span>QS</span></strong><small>Quantity surveying &nbsp; / &nbsp; v0.2 preview</small></header>
+<main><h1>Quantity takeoff</h1><p>Measure one element, check the allowance and build a direct cost rate.</p>
+<nav aria-label="Element"><button>Concrete</button><button>Blockwork</button><button>Painting</button></nav>
+<div class="layout"><article><div class="row"><h2 id="title"></h2><button id="reset">Reset example</button></div>
+<p id="note"></p><div id="fields"></div>
+<details><summary>How the calculation works</summary><div id="method"></div></details>
+<small>Example dimensions are editable. Enter your own prices in naira. Zero rates omit costs. Excludes overhead, profit and tax.</small></article>
+<aside><small id="label"></small><div aria-live="polite"><div id="hero"></div><div id="result"></div></div>
+<button id="save">Download Excel estimate ↓</button><div style="margin-top:10px"><small id="status"></small></div></aside></div>
+<footer class="row"><span>Runs locally. Export before closing this page.</span><a href="https://github.com/Ahmad-U26/OpenQS/issues">Report an issue on GitHub ↗</a></footer>
+<script>
+const $=id=>document.getElementById(id);
+const names=['Rectangular slab','Block wall','Painted wall'];
+const notes=['Deduct only full-depth openings.','Enter nominal block dimensions including joints.','Measure one face. Use coverage per litre per coat.'];
+const methods=[
+'Net volume = net area × thickness ÷ 1,000. Add the allowance to the order volume only. Labour is priced on net volume.',
+'Divide net wall area by the nominal block face area. Apply waste before rounding up to whole blocks. Cuts and bonding may change the actual count. Include mortar separately in other materials.',
+'Litres = net area × coats ÷ coverage. Add waste, then round up to whole tins of one size. Labour hours cover all coats. Calculate primer separately.'];
+const fields=[
+[['depth','Thickness (mm)',150]],
+[['bw','Nominal length (mm)',450],['bh','Nominal height (mm)',225]],
+[['coats','Coats',2],['cover','Coverage (m²/L)',10],['tin','Tin size (L)',4]]];
+const units=['m³','block','tin'], quantity=['Concrete to order','Blocks to order','Tins to order'];
+function schema(i){
+ const area=i?'m²':'m³';
+ return [['l','Length (m)',10],['w',i?'Height (m)':'Width (m)',i?3:5],['o','Openings (m²)',i?3:2],['pct','Allowance (%)',5],...fields[i],
+ ['price','₦ per '+units[i],0],['extra','Other materials (₦ total)',0],['hours','Labour hours per '+area+(i===2?' per coat':''),0],['pay','₦ per labour hour',0]];
+}
+// Quantities remain unrounded until procurement or display.
+function calculate(i,x){
+ for(const [k,label] of schema(i)){
+  if(!Number.isFinite(x[k]) || x[k]<0 || (['l','w','depth','bw','bh','coats','cover','tin'].includes(k)&&!x[k]))
+    throw Error('Check '+label+'.');
+ }
+ if(i===2&&!Number.isInteger(x.coats)) throw Error('Enter whole coats.');
+ const net=x.l*x.w-x.o;
+ if(net<=0) throw Error('Openings must be smaller than the gross area.');
+ const basis=i?net:net*x.depth/1000;
+ const raw=i===0?basis:i===1?net*1e6/(x.bw*x.bh):net*x.coats/x.cover;
+ const required=raw*(1+x.pct/100);
+ const packs=required/(i===2?x.tin:1);
+ const order=i?Math.max(1,Math.ceil(packs-Number.EPSILON*packs*8)):required;
+ const hours=basis*x.hours*(i===2?x.coats:1);
+ const material=order*x.price+x.extra,labour=hours*x.pay,total=material+labour;
+ const rows=[['Net area','m²',net],['Net quantity',['m³','blocks','L'][i],raw],
+ ['With allowance',['m³','blocks','L'][i],required],[quantity[i],units[i],order],
+ ['Labour time','h',hours],['Materials','₦',material],['Labour','₦',labour],
+ ['Direct cost','₦',total],['Rate per net '+(i?'m²':'m³'),'₦',total/basis]];
+ if(rows.some(r=>!Number.isFinite(r[2])))throw Error('Check the size of your inputs.');
+ return rows;
+}
+let mode=0,states=[],sheet;
+const tabs=[...document.querySelectorAll('nav button')];
+function select(i){
+ mode=i; tabs.forEach((b,j)=>b.setAttribute('aria-pressed',i===j));
+ $('title').textContent=names[i];$('note').textContent=notes[i];$('label').textContent=quantity[i];
+ $('method').textContent='Net area = length × '+(i?'height':'width')+' less non-overlapping openings. '+methods[i]+' Direct cost = order quantity × price + other materials + labour hours × hourly rate. Divide by net measured quantity for the unit rate.';
+ const state=states[i]??={};
+ $('fields').innerHTML=schema(i).map(([k,label,v])=>(k==='l'?'<h3>Measurement</h3>':k==='price'?'<h3>Direct costs · optional</h3>':'')+
+ '<label>'+label+'<input type="number" inputmode="decimal" step="any" min="0" id="'+k+'"></label>').join('');
+ for(const [k,,v] of schema(i))$(k).value=state[k]??v;
+ update();
+}
+function update(){
+ const x={},inputs=[];
+ for(const [k,label] of schema(mode)){
+ states[mode][k]=$(k).value;x[k]=$(k).valueAsNumber;inputs.push([label,'',x[k]]);
+ }
+ try{
+ const rows=calculate(mode,x);
+ const fmt=(v,money=false)=>v.toLocaleString('en-NG',{maximumFractionDigits:money?2:4,minimumFractionDigits:money?2:0});
+ $('hero').textContent=fmt(rows[3][2])+' '+['m³','blocks','tins'][mode];
+ $('result').innerHTML=rows.filter((_,j)=>j!==3).map(([label,u,v])=>'<div class="row">'+label+'<b>'+(u==='₦'?'₦'+fmt(v,true):fmt(v)+' '+u)+'</b></div>').join('');
+ $('status').textContent=(!x.price||!x.pay||!x.hours)?'Partial pricing. Check material and labour inputs.':'Direct costs only. Verify rates and dimensions.';
+ sheet=[['OpenQS',names[mode]],['Inputs','Unit','Value'],...inputs,['Results','Unit','Value'],...rows,[$('status').textContent]];
+ $('save').disabled=false;
+ }catch(e){$('hero').textContent='—';$('result').textContent=e.message;$('status').textContent='';$('save').disabled=true;}
+}
+tabs.forEach((b,i)=>b.onclick=()=>select(i));
+$('fields').oninput=update;$('reset').onclick=()=>{states[mode]={};select(mode)};
+select(0);
+// Minimal uncompressed ZIP for a single-sheet Excel workbook, without network dependencies.
+function archive(files){
+ const encode=s=>new TextEncoder().encode(s);
+ const u16=n=>[n&255,n>>>8&255],u32=n=>[...u16(n),...u16(n>>>16)];
+ let body=[],directory=[],count=0;
+ for(const [path,xml] of Object.entries(files)){
+ const data=encode(xml),name=encode(path);
+ let crc=-1;
+ for(const byte of data){crc^=byte;for(let j=0;j<8;j++)crc=(crc>>>1)^((crc&1)?0xedb88320:0);}
+ const common=[20,0,0,0,0,0,0,0,33,0,...u32(~crc),...u32(data.length),...u32(data.length),...u16(name.length),0,0];
+ directory.push(80,75,1,2,20,0,...common,...Array(10).fill(0),...u32(body.length),...name);
+ body.push(80,75,3,4,...common,...name,...data);count++;
+ }
+ return new Uint8Array([...body,...directory,80,75,5,6,0,0,0,0,...u16(count),...u16(count),...u32(directory.length),...u32(body.length),0,0]);
+}
+function workbook(rows){
+ const base='http://schemas.openxmlformats.org/',ns=base+'spreadsheetml/2006/main',rel=base+'officeDocument/2006/relationships';
+ const link=(kind,path)=>'<Relationships xmlns="'+base+'package/2006/relationships"><Relationship Id="rId1" Type="'+rel+'/'+kind+'" Target="'+path+'"/></Relationships>';
+ const cells=rows.map((row,i)=>'<row r="'+(i+1)+'">'+row.map(v=>typeof v==='number'?'<c><v>'+v+'</v></c>':'<c t="inlineStr"><is><t>'+v.replaceAll('&','&amp;').replaceAll('<','&lt;')+'</t></is></c>').join('')+'</row>').join('');
+ return archive({
+ '[Content_Types].xml':'<Types xmlns="'+base+'package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>',
+ '_rels/.rels':link('officeDocument','xl/workbook.xml'),
+ 'xl/workbook.xml':'<workbook xmlns="'+ns+'" xmlns:r="'+rel+'"><sheets><sheet name="Takeoff" sheetId="1" r:id="rId1"/></sheets></workbook>',
+ 'xl/_rels/workbook.xml.rels':link('worksheet','worksheets/sheet1.xml'),
+ 'xl/worksheets/sheet1.xml':'<worksheet xmlns="'+ns+'"><cols><col min="1" max="1" width="46" customWidth="1"/><col min="2" max="3" width="23" customWidth="1"/></cols><sheetData>'+cells+'</sheetData></worksheet>'
+ });
+}
+$('save').onclick=()=>{
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([workbook(sheet)],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));
+ a.download='OpenQS-'+tabs[mode].textContent+'.xlsx';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+};
+</script></html>
