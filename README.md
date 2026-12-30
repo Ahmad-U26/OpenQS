@@ -1,100 +1,127 @@
 # OpenQS
 
-### Open-Source Quantity Surveying Toolkit
+### Open-Source Quantity Surveying & Construction Estimation Toolkit
 
-OpenQS is a Python-based open-source project for quantity
-surveyors, construction estimators, contractors and students.
+![Version](https://img.shields.io/badge/version-0.2.0-blue)
+![License](https://img.shields.io/badge/license-MIT-green)
+![Python](https://img.shields.io/badge/Python-3.6+-blue)
 
-The project aims to automate repetitive construction measurement
-and estimating tasks while improving calculation transparency.
+OpenQS is an open-source construction technology project
+designed to simplify quantity takeoff, material estimation
+and construction cost analysis.
 
-## Current Features
+Developed for quantity surveyors, construction estimators,
+contractors, engineers and students.
 
-- Rectangular concrete slab volume calculation
-- Full-depth opening deductions
-- Configurable wastage allowances
-- Input validation and error handling
-- Decimal-based calculations
+## 🚀 Live Application
 
-## Installation
+[Launch OpenQS](https://ahmad-u26.github.io/OpenQS/)
 
-Download the repository and extract its contents.
+No installation or registration required for the web application.
 
-### Requirements
+## Key Features
 
-- Python 3.6 or newer
-- No external Python packages required
+| Module | Status |
+|--------|--------|
+| Concrete estimation | Available |
+| Blockwork estimation | Available |
+| Painting estimation | Available |
+| Material cost analysis | Available |
+| Labour cost analysis | Available |
+| Wastage allowances | Available |
+| Excel export | Available |
+| Offline functionality | Available |
 
-## Usage
+## Technology Stack
 
-Open a terminal in the project directory and run:
+- Python
+- JavaScript
+- HTML5
+- CSS3
+- Node.js for automated testing
+- GitHub Pages
+
+## Getting Started
+
+### Web Application
+
+Visit https://ahmad-u26.github.io/OpenQS/
+
+Select a measurement module, enter your dimensions,
+provide applicable rates and export your estimate.
+
+### Offline Application
+
+Download the repository, extract the files and open
+OpenQS.html in your browser.
+
+### Python Calculator
+
+The standalone concrete calculator can be executed using:
 
 ```bash
 python concrete.py
 ```
 
-## Example Calculation
+## Automated Testing
 
-| Parameter | Value |
-|-----------|-------|
-| Length | 10 m |
-| Width | 5 m |
-| Thickness | 150 mm |
-| Openings | 2 m² |
-| Wastage | 5% |
-| Net concrete volume | 7.20 m³ |
-| Additional allowance | 0.36 m³ |
-| Total concrete required | 7.56 m³ |
+The project includes 16 automated calculation and
+input validation tests for the browser application.
 
-### Calculation Method
+Run the tests using Node.js 22 or later:
 
-Net volume = (Length × Width − Openings) × Thickness
+```bash
+node --test test_openqs.cjs
+```
 
-Thickness is converted from millimetres to metres.
+## Documentation
 
-Total volume = Net volume × (1 + Allowance / 100)
+- [Quick Start Guide](QUICKSTART.md)
+- [Latest Release](https://github.com/Ahmad-U26/OpenQS/releases/latest)
+- [Report a Bug](https://github.com/Ahmad-U26/OpenQS/issues)
 
 ## Development Roadmap
 
-- [x] Concrete slab quantity calculator
-- [ ] Blockwork quantity calculator
-- [ ] Plastering and rendering estimator
-- [ ] Painting quantity estimator
-- [ ] Reinforcement quantity calculator
-- [ ] Material and labour rate analysis
-- [ ] Automated Bill of Quantities generation
-- [ ] Excel export integration
-- [ ] Construction cost monitoring
-
-## Project Status
-
-Early development. Only the concrete slab calculator is
-currently implemented.
+- [x] Concrete quantity estimation
+- [x] Blockwork estimation
+- [x] Painting estimation
+- [x] Material and labour rate analysis
+- [x] Excel export
+- [x] Browser-based interface
+- [x] Public deployment
+- [ ] Plastering and rendering estimation
+- [ ] Reinforcement estimation
+- [ ] Automated BOQ generation
+- [ ] Construction price database
+- [ ] Project cost monitoring
+- [ ] BIM integration
 
 ## Contributing
 
-Contributions from quantity surveyors, construction professionals
-and software developers are welcome.
+Contributions are welcome from construction professionals,
+quantity surveyors, researchers, students and developers.
 
-Feel free to report issues, suggest improvements or submit
-pull requests.
+You can contribute by reporting calculation errors,
+suggesting improvements, testing existing features
+or submitting pull requests.
 
 ## Maintainer
 
 **Ahmad Umar**
 
-Quantity Surveying Student and Construction Estimator
+Quantity Surveying Student | Construction Estimator
 
-Nigeria
+Ahmadu Bello University, Zaria, Nigeria
 
-GitHub: [Ahmad-U26](https://github.com/Ahmad-U26)
+[GitHub Profile](https://github.com/Ahmad-U26)
 
 ## Disclaimer
 
-OpenQS is an estimation tool. Users should independently verify
-calculations against project drawings, specifications and
-applicable measurement standards.
+OpenQS is an estimation and measurement assistance tool.
+Users should independently verify quantities, rates and
+assumptions against project requirements and applicable
+measurement standards.
 
 ## License
 
-This project is licensed under the MIT License.
+Distributed under the MIT License.
